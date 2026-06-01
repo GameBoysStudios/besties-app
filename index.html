@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bienvenidos - Besties</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  position: relative;
+  background: #0f0c1b; /* Fondo oscuro base para que resalten las luces */
+}
+
+/* ── Canvas de Fondo (Partículas/Fuegos) ── */
+#bgCanvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* ── Contenedor de Formularios ── */
+.auth-wrapper {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 400px;
+  padding: 20px;
+}
+
+/* ── CUADRO 1: Login Estilo iOS Clásico (Limpio y Sólido) ── */
+.card-login {
+  background: #ffffff;
+  border-radius: 24px;
+  padding: 35px 30px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  transition: all 0.4s ease;
+}
+
+/* ── CUADRO 2: Registro Estilo Glassmorphism (Efecto Cristal Moderno) ── */
+.card-register {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 24px;
+  padding: 35px 30px;
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+  transition: all 0.4s ease;
+}
+
+/* Variaciones de textos según el cuadro */
+.card-login h2 { font-size: 28px; font-weight: 700; color: #1c1c1e; margin-bottom: 8px; text-align: center; }
+.card-login p { font-size: 14px; color: #8e8e93; margin-bottom: 24px; text-align: center; }
+
+.card-register h2 { font-size: 28px; font-weight: 700; color: #ffffff; margin-bottom: 8px; text-align: center; text-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+.card-register p { font-size: 14px; color: #e5e5ea; margin-bottom: 24px; text-align: center; }
+
+/* ── Inputs e Inputs adaptados al diseño ── */
+.form-group { margin-bottom: 16px; }
+
+.card-login input {
+  width: 100%; padding: 14px 16px; border: none; border-radius: 12px;
+  background: #f2f2f7; font-size: 15px; color: #1c1c1e; outline: none;
+}
+.card-register input {
+  width: 100%; padding: 14px 16px; border: none; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1); font-size: 15px; color: #ffffff; 
+  outline: none; border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.card-register input::placeholder { color: #bfbfc3; }
+
+/* ── Botones ── */
+.btn-submit {
+  width: 100%; padding: 14px; border: none; border-radius: 12px;
+  font-size: 16px; font-weight: 600; cursor: pointer; transition: background 0.2s;
+  margin-top: 10px;
+}
+.card-login .btn-submit { background: #007aff; color: #ffffff; }
+.card-login .btn-submit:hover { background: #0063cc; }
+
+.card-register .btn-submit { background: #34c759; color: #ffffff; box-shadow: 0 4px 12px rgba(52, 199, 89, 0.3); }
+.card-register .btn-submit:hover { background: #28a745; }
+
+/* ── Enlaces de cambio ── */
+.switch-text { text-align: center; margin-top: 20px; font-size: 14px; }
+.card-login .switch-text { color: #8e8e93; }
+.card-login .switch-text span { color: #007aff; cursor: pointer; font-weight: 600; }
+.card-register .switch-text { color: #e5e5ea; }
+.card-register .switch-text span { color: #34c759; cursor: pointer; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+
+<div class="auth-wrapper">
+  
+  <div class="card-login" id="loginBox">
+    <h2>Besties</h2>
+    <p>Inicia sesión para conectar con tu grupo</p>
+    <div class="form-group">
+      <input type="email" id="loginEmail" placeholder="Correo electrónico">
+    </div>
+    <div class="form-group">
+      <input type="password" id="loginPass" placeholder="Contraseña">
+    </div>
+    <button class="btn-submit" onclick="handleLogin()">Entrar</button>
+    <div class="switch-text">
+      ¿No tienes cuenta? <span onclick="toggleAuthMode(true)">Regístrate</span>
+    </div>
+  </div>
+
+  <div class="card-register" id="registerBox" style="display: none;">
+    <h2>Crear Cuenta</h2>
+    <p>Únete a la comunidad de tus mejores amigos</p>
+    <div class="form-group">
+      <input type="text" id="regUser" placeholder="Elige tu @apodo (ej: carlitos)">
+    </div>
+    <div class="form-group">
+      <input type="email" id="regEmail" placeholder="Correo electrónico">
+    </div>
+    <div class="form-group">
+      <input type="password" id="regPass" placeholder="Contraseña segura">
+<small style="color: #bfbfc3; font-size: 11px; display: block; margin-top: 4px; padding-left: 4px;">
+  * Mínimo 6 caracteres (requisito de Google Firebase)
+</small>
+    </div>
+    <button class="btn-submit" onclick="handleRegister()">Registrarme</button>
+    <div class="switch-text">
+      ¿Ya tienes cuenta? <span onclick="toggleAuthMode(false)">Inicia sesión</span>
+    </div>
+  </div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getFirestore, doc, setDoc, getDoc, query, collection, where, getDocs } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCeEoeznAX-vAbb3ypimo3Xopc_W41clzs",
+  authDomain: "besties-gms.firebaseapp.com",
+  projectId: "besties-gms",
+  storageBucket: "besties-gms.firebasestorage.app",
+  messagingSenderId: "757789975050",
+  appId: "1:757789975050:web:59fd31ba8485eb155935f3",
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// Redirección si ya está logueado
+onAuthStateChanged(auth, (user) => {
+  if (user) window.location.href = "feed.html";
+});
+
+// Intercambiar pantallas
+window.toggleAuthMode = (showRegister) => {
+  document.getElementById("loginBox").style.display = showRegister ? "none" : "block";
+  document.getElementById("registerBox").style.display = showRegister ? "block" : "none";
+};
+
+// Lógica de Login
+window.handleLogin = async () => {
+  const email = document.getElementById("loginEmail").value.trim();
+  const pass = document.getElementById("loginPass").value.trim();
+  if(!email || !pass) return alert("Completa los campos");
+  try {
+    await signInWithEmailAndPassword(auth, email, pass);
+  } catch(e) { alert("Error: " + e.message); }
+};
+
+// Lógica de Registro
+window.handleRegister = async () => {
+  const username = document.getElementById("regUser").value.trim().toLowerCase().replace('@','');
+  const email = document.getElementById("regEmail").value.trim();
+  const pass = document.getElementById("regPass").value.trim();
+  
+  if(!username || !email || !pass) return alert("Completa todos los campos");
+  if(username.length < 3) return alert("El apodo debe tener al menos 3 letras");
+
+  try {
+    const q = query(collection(db, "users"), where("username", "==", username));
+    const snap = await getDocs(q);
+    if(!snap.empty) { alert("Este apodo ya está pillado por otra persona, prueba otro."); return; }
+
+    const cred = await createUserWithEmailAndPassword(auth, email, pass);
+    await setDoc(doc(db, "users", cred.user.uid), {
+      username: username,
+      bio: "¡Hola! Estoy usando Besties.",
+      avatar: "",
+      banner: ""
+    });
+  } catch(e) { alert("Error: " + e.message); }
+};
+
+// ── MOTOR DE CANVAS: EFECTO DE LUCES Y DESTELLOS ASCENDENTES (FUEGOS) ──
+const canvas = document.getElementById("bgCanvas");
+const ctx = canvas.getContext("2d");
+
+let width = canvas.width = window.innerWidth;
+let height = canvas.height = window.innerHeight;
+
+window.addEventListener("resize", () => {
+  width = canvas.width = window.innerWidth;
+  height = canvas.height = window.innerHeight;
+});
+
+class Particle {
+  constructor(x, y, isExplosion = false, color = null) {
+    this.x = x;
+    this.y = y;
+    this.isExplosion = isExplosion;
+    
+    if (!isExplosion) {
+      // Cohete que sube
+      this.vx = (Math.random() - 0.5) * 2;
+      this.vy = -Math.random() * 4 - 4;
+      this.alpha = 1;
+      this.color = `hsl(${Math.random() * 360}, 100%, 70%)`;
+      this.targetY = Math.random() * (height * 0.5) + 50;
+    } else {
+      // Partícula resultado de la explosión
+      const angle = Math.random() * Math.PI * 2;
+      const speed = Math.random() * 3 + 1;
+      this.vx = Math.cos(angle) * speed;
+      this.vy = Math.sin(angle) * speed;
+      this.alpha = 1;
+      this.fade = Math.random() * 0.015 + 0.01;
+      this.color = color;
+    }
+  }
+
+  update() {
+    this.x += this.vx;
+    this.y += this.vy;
+    
+    if (!this.isExplosion) {
+      if (this.y <= this.targetY) {
+        return true; // Pide explotar
+      }
+    } else {
+      this.vy += 0.04; // Gravedad suave cayendo
+      this.alpha -= this.fade;
+    }
+    return false;
+  }
+
+  draw() {
+    ctx.save();
+    ctx.globalAlpha = this.alpha;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.isExplosion ? 2 : 3, 0, Math.PI * 2);
+    ctx.fillStyle = this.color;
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = this.color;
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+const particles = [];
+
+function animate() {
+  // Dejar rastro sutil para dar efecto estela de luz nocturna
+  ctx.fillStyle = "rgba(15, 12, 27, 0.2)";
+  ctx.fillRect(0, 0, width, height);
+
+  // Probabilidad de lanzar un nuevo cohete poco a poco
+  if (Math.random() < 0.025 && particles.filter(p => !p.isExplosion).length < 4) {
+    particles.push(new Particle(Math.random() * width, height));
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    const explode = p.update();
+    
+    if (explode) {
+      // Generar la explosión en círculos de colores
+      for (let j = 0; j < 40; j++) {
+        particles.push(new Particle(p.x, p.y, true, p.color));
+      }
+      particles.splice(i, 1);
+    } else if (p.isExplosion && p.alpha <= 0) {
+      particles.splice(i, 1);
+    } else {
+      p.draw();
+    }
+  }
+  requestAnimationFrame(animate);
+}
+
+animate();
+</script>
+</body>
+</html>

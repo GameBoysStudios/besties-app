@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Perfil - Besties</title>
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: #f2f2f7; color: #1c1c1e; min-height: 100vh; padding-bottom: 90px;
+}
+
+header {
+  background: #ffffff; padding: 14px 20px; display: flex;
+  justify-content: space-between; align-items: center; border-bottom: 0.5px solid rgba(0,0,0,0.1);
+}
+.header-logo { font-size: 22px; font-weight: 700; color: #1c1c1e; cursor: pointer; }
+
+main { max-width: 680px; margin: 0 auto; padding-bottom: 20px; }
+.section-title { font-size: 18px; font-weight: 700; margin: 20px 16px 10px; color: #1c1c1e; }
+
+/* ── Profile Card ── */
+.profile-card {
+  background: #ffffff; overflow: hidden; border-radius: 0 0 20px 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06); text-align: center; display: flex;
+  flex-direction: column; align-items: center; padding-bottom: 20px; position: relative;
+}
+.profile-banner { width: 100%; height: 160px; background: linear-gradient(135deg, #85ffbd 0%, #fffb7d 100%); background-size: cover; background-position: center; }
+.profile-avatar-wrapper { position: relative; margin-top: -50px; margin-bottom: 10px; }
+.profile-avatar-large { width: 100px; height: 100px; border-radius: 50%; border: 4px solid #ffffff; object-fit: cover; background: #ffffff; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.profile-name { font-size: 22px; font-weight: 700; color: #1c1c1e; }
+.profile-bio { font-size: 14px; color: #48484a; padding: 0 24px; margin-top: 6px; line-height: 1.4; }
+.profile-actions-bar { margin-top: 14px; display: flex; gap: 10px; }
+.edit-profile-btn { padding: 8px 24px; border-radius: 20px; background: #e9e9eb; color: #007aff; border: none; font-size: 13px; font-weight: 600; cursor: pointer; }
+
+/* ── Edit Form ── */
+.edit-form-container { background: #ffffff; border-radius: 18px; padding: 16px; margin: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); display: none; }
+.form-group { margin-bottom: 12px; }
+.form-group label { display: block; font-size: 12px; font-weight: 600; color: #8e8e93; margin-bottom: 4px; }
+.form-input, .form-textarea { width: 100%; padding: 10px; border: none; border-radius: 8px; font-size: 14px; background: #f2f2f7; outline: none; font-family: inherit;}
+.form-textarea { resize: none; min-height: 50px; }
+.form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
+.cancel-btn { padding: 8px 16px; background: transparent; color: #ff3b30; border: none; font-weight: 500; cursor: pointer; }
+.save-btn { padding: 8px 20px; border-radius: 20px; background: #007aff; color: white; border: none; font-weight: 600; cursor: pointer; }
+
+/* ── Posts ── */
+.post-card { background: #ffffff; border-radius: 18px; padding: 16px; margin: 0 16px 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+.repost-header-tag { font-size: 12px; color: #8e8e93; font-weight: 600; margin-bottom: 8px; padding-bottom: 4px; border-bottom: 0.5px dashed #e5e5ea; }
+.post-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.post-avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+.post-username { font-size: 14px; font-weight: 600; }
+.post-time { font-size: 12px; color: #c7c7cc; margin-left: auto; }
+.post-text { font-size: 15px; line-height: 1.5; color: #1c1c1e; }
+.post-image { width: 100%; border-radius: 14px; margin-top: 10px; max-height: 350px; object-fit: cover; }
+
+/* Interacciones Básicas en Perfil */
+.post-actions { display: flex; gap: 20px; border-top: 0.5px solid rgba(0,0,0,0.05); padding-top: 10px; margin-top: 10px; }
+.action-item { display: flex; align-items: center; gap: 5px; font-size: 13px; color: #8e8e93; background: none; border: none; cursor: default; }
+.action-item svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
+.action-item.liked { color: #ff3b30; }
+.action-item.liked svg { fill: #ff3b30; }
+
+.bestie-action-btn { border: none; padding: 5px 12px; border-radius: 14px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.bestie-action-btn.add { background: #e9e9eb; color: #007aff; }
+.bestie-badge { font-size: 12px; color: #34c759; font-weight: 600; background: #e8f5e9; padding: 4px 10px; border-radius: 12px; }
+.empty-state { text-align: center; padding: 40px; color: #8e8e93; }
+
+nav {
+  position: fixed; bottom: 0; left: 0; right: 0; background: #ffffff; border-top: 0.5px solid rgba(0,0,0,0.1);
+  display: flex; justify-content: space-around; align-items: center; padding: 10px 0 20px; z-index: 100;
+}
+.nav-item { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: #8e8e93; cursor: pointer; background: none; border: none; padding: 4px 10px; border-radius: 10px;}
+.nav-item.active { color: #1c1c1e; background: #f2f2f7; font-weight: 600; }
+.nav-item svg { width: 22px; height: 22px; }
+.nav-item.logout-btn { color: #ff3b30; }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="header-logo" onclick="location.href='feed.html'">Besties</span>
+</header>
+
+<main>
+  <div class="profile-card">
+    <div class="profile-banner" id="profileBanner"></div>
+    <div class="profile-avatar-wrapper">
+      <img class="profile-avatar-large" id="profileAvatar" src="">
+    </div>
+    <div class="profile-name" id="profileName">Cargando...</div>
+    <div class="profile-bio" id="profileBio">...</div>
+    <div class="profile-actions-bar" id="profileActionsBar"></div>
+  </div>
+
+  <div class="edit-form-container" id="editFormContainer">
+    <div class="form-group"><label>Cambiar foto de perfil</label><input type="file" id="editAvatarInput" accept="image/*" onchange="convertImage('avatar')"></div>
+    <div class="form-group"><label>Cambiar fondo (Banner)</label><input type="file" id="editBannerInput" accept="image/*" onchange="convertImage('banner')"></div>
+    <div class="form-group"><label>Apodo / Username</label><input type="text" id="inputUsername" class="form-input"></div>
+    <div class="form-group"><label>Biografía</label><textarea id="inputBio" class="form-textarea"></textarea></div>
+    <div class="form-actions">
+      <button class="cancel-btn" onclick="toggleEditForm(false)">Cancelar</button>
+      <button class="save-btn" id="saveProfileBtn" onclick="saveProfileData()">Guardar</button>
+    </div>
+  </div>
+
+  <h2 class="section-title" id="feedTitle">Publicaciones</h2>
+  <div id="myFeedContainer"></div>
+</main>
+
+<nav>
+  <button class="nav-item" onclick="location.href='feed.html'">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+    Para tí
+  </button>
+  <button class="nav-item" onclick="location.href='BestiesReels.html'">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="2.18"/><path d="m7 2 .01 20M17 2 .01 20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"/></svg>
+    Reels
+  </button>
+  <button class="nav-item" onclick="location.href='BestiesVideos.html'">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+    Videos
+  </button>
+  <button class="nav-item" onclick="location.href='BestiesChats.html'">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    Chats
+  </button>
+  <button class="nav-item active" onclick="location.href='BestiesMyProfile.html'">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    Perfil
+  </button>
+  <button class="nav-item logout-btn" onclick="logout()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+    Salir
+  </button>
+</nav>
+
+<script type="module">
+import { initializeApp }            from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getFirestore, collection, addDoc, doc, getDoc, setDoc, query, orderBy, onSnapshot, where, getDocs, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCeEoeznAX-vAbb3ypimo3Xopc_W41clzs",
+  authDomain: "besties-gms.firebaseapp.com",
+  projectId: "besties-gms",
+  storageBucket: "besties-gms.firebasestorage.app",
+  messagingSenderId: "757789975050",
+  appId: "1:757789975050:web:59fd31ba8485eb155935f3",
+};
+
+const app  = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db   = getFirestore(app);
+
+let currentUser = null;
+let targetUid = null;
+let myFriendships = {};
+let tempAvatarBase64 = "";
+let tempBannerBase64 = "";
+
+const DEFAULT_AVATAR = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/><circle cx='12' cy='7' r='4'/></svg>";
+const DEFAULT_BANNER = "linear-gradient(135deg, #85ffbd 0%, #fffb7d 100%)";
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) { window.location.href = "index.html"; return; }
+  currentUser = user;
+  
+  const urlParams = new URLSearchParams(window.location.search);
+  targetUid = urlParams.get("uid") || user.uid;
+
+  console.log("Correo del usuario conectado:", user.email);
+  
+  listenToFriendships();
+  await loadProfileData(targetUid);
+  loadUserPosts(targetUid);
+});
+
+window.logout = async () => { await signOut(auth); window.location.href = "index.html"; };
+
+function listenToFriendships() {
+  const q = query(collection(db, "friendships"), where("users", "array-contains", currentUser.uid));
+  onSnapshot(q, (snapshot) => {
+    myFriendships = {};
+    snapshot.forEach(changeDoc => {
+      const data = changeDoc.data();
+      const otherUid = data.users.find(id => id !== currentUser.uid);
+      myFriendships[otherUid] = { status: data.status, sender: data.sender, docId: changeDoc.id };
+    });
+    if(currentUser && targetUid && currentUser.uid !== targetUid) renderProfileButtons();
+  });
+}
+
+window.convertImage = (type) => {
+  const file = type === 'avatar' ? document.getElementById("editAvatarInput").files[0] : document.getElementById("editBannerInput").files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    if(type === 'avatar') tempAvatarBase64 = e.target.result;
+    if(type === 'banner') tempBannerBase64 = e.target.result;
+  };
+  reader.readAsDataURL(file);
+};
+
+async function loadProfileData(uid) {
+  try {
+    const userDocSnap = await getDoc(doc(db, "users", uid));
+    let username = "Usuario", bio = "Sin descripción.", avatar = DEFAULT_AVATAR, banner = DEFAULT_BANNER;
+
+    if (userDocSnap.exists()) {
+      const data = userDocSnap.data();
+      if (data.username) username = data.username;
+      if (data.bio) bio = data.bio;
+      if (data.avatar) avatar = data.avatar;
+      if (data.banner) banner = data.banner;
+    }
+
+    document.getElementById("profileName").textContent = `@${username}`;
+    document.getElementById("profileBio").textContent = bio;
+    document.getElementById("profileAvatar").src = avatar;
+    
+    const bannerElem = document.getElementById("profileBanner");
+    if(banner.startsWith("data:image")) bannerElem.style.backgroundImage = `url('${banner}')`;
+    else bannerElem.style.background = banner;
+
+    const actionBar = document.getElementById("profileActionsBar");
+    actionBar.innerHTML = "";
+    
+    if (uid === currentUser.uid) {
+      document.getElementById("feedTitle").textContent = "Mis publicaciones";
+      actionBar.innerHTML = `<button class="edit-profile-btn" onclick="toggleEditForm(true)">Editar Perfil</button>`;
+      tempAvatarBase64 = avatar; tempBannerBase64 = banner;
+    } else {
+      document.getElementById("feedTitle").textContent = `Publicaciones de @${username}`;
+      renderProfileButtons();
+    }
+  } catch (e) { console.error(e); }
+}
+
+function renderProfileButtons() {
+  const actionBar = document.getElementById("profileActionsBar");
+  if (!actionBar || targetUid === currentUser.uid) return;
+  actionBar.innerHTML = "";
+  const rel = myFriendships[targetUid];
+  
+  if (!rel) {
+    actionBar.innerHTML = `<button class="bestie-action-btn add" onclick="sendProfileBestieRequest()">+ Añadir Bestie</button>`;
+  } else if (rel.status === "pending") {
+    actionBar.innerHTML = rel.sender === currentUser.uid 
+      ? `<button class="bestie-action-btn pending" disabled>⏳ Pendiente</button>`
+      : `<button class="bestie-action-btn add" onclick="acceptProfileFriendship('${rel.docId}')">Aceptar</button>`;
+  } else if (rel.status === "accepted") {
+    actionBar.innerHTML = `<span class="bestie-badge">🤝 Tu Bestie</span>`;
+  }
+}
+
+window.sendProfileBestieRequest = async () => {
+  const docId = currentUser.uid < targetUid ? `${currentUser.uid}_${targetUid}` : `${targetUid}_${currentUser.uid}`;
+  await setDoc(doc(db, "friendships", docId), { users: [currentUser.uid, targetUid], status: "pending", sender: currentUser.uid }, { merge: true });
+};
+window.acceptProfileFriendship = async (docId) => { await setDoc(doc(db, "friendships", docId), { status: "accepted" }, { merge: true }); };
+
+window.toggleEditForm = (show) => {
+  document.getElementById("editFormContainer").style.display = show ? "block" : "none";
+  if (show) {
+    document.getElementById("inputUsername").value = document.getElementById("profileName").textContent.replace('@','');
+    document.getElementById("inputBio").value = document.getElementById("profileBio").textContent;
+  }
+};
+
+window.saveProfileData = async () => {
+  const btn = document.getElementById("saveProfileBtn");
+  const newUsername = document.getElementById("inputUsername").value.trim().toLowerCase().replace('@','');
+  const newBio = document.getElementById("inputBio").value.trim();
+  if (!newUsername) return;
+  btn.disabled = true;
+  try {
+    await setDoc(doc(db, "users", currentUser.uid), { username: newUsername, bio: newBio, avatar: tempAvatarBase64, banner: tempBannerBase64 }, { merge: true });
+    await loadProfileData(currentUser.uid);
+    toggleEditForm(false);
+  } catch (error) { alert(error.message); }
+  btn.disabled = false;
+};
+
+// ── TRAER MIS PUBLICACIONES + COMPARTIDAS (REPOSTS) ──
+function loadUserPosts(uid) {
+  // Traemos cualquier post del autor original O cualquier repost hecho por el dueño de este perfil
+  const q = query(collection(db, "posts"));
+  onSnapshot(q, async (snapshot) => {
+    const container = document.getElementById("myFeedContainer");
+    let userPosts = [];
+    
+    snapshot.forEach(doc => {
+      const data = doc.data();
+      const id = doc.id;
+      // Condición: Es post nativo del usuario O es un repost ejecutado por este usuario
+      if ((data.authorId === uid && !data.isRepost) || (data.isRepost && data.repostBy === uid)) {
+        userPosts.push({ id, ...data });
+      }
+    });
+
+    if (userPosts.length === 0) {
+      container.innerHTML = '<div class="empty-state">No hay publicaciones aquí.</div>';
+      return;
+    }
+    
+    userPosts.sort((a, b) => (b.createdAt ? b.createdAt.toMillis() : Date.now()) - (a.createdAt ? a.createdAt.toMillis() : Date.now()));
+    container.innerHTML = "";
+
+    for (const post of userPosts) {
+      // Obtenemos los datos en tiempo real del creador real del contenido
+      const authorSnap = await getDoc(doc(db, "users", post.authorId));
+      const authorAvatar = (authorSnap.exists() && authorSnap.data().avatar) ? authorSnap.data().avatar : DEFAULT_AVATAR;
+      const authorName = (authorSnap.exists() && authorSnap.data().username) ? authorSnap.data().username : "Usuario";
+      
+      const likesCount = post.likes ? post.likes.length : 0;
+      const hasLiked = post.likes && post.likes.includes(currentUser.uid);
+
+      const card = document.createElement("div");
+      card.className = "post-card";
+      card.innerHTML = `
+        ${post.isRepost ? `<div class="repost-header-tag">🔄 @${post.repostAuthorName} reposteó</div>` : ""}
+        <div class="post-header">
+          <img class="post-avatar" src="${authorAvatar}">
+          <span class="post-username">@${authorName}</span>
+          <span class="post-time">${timeAgo(post.createdAt)}</span>
+        </div>
+        ${post.text ? `<p class="post-text">${escapeHtml(post.text)}</p>` : ""}
+        ${post.imageUrl ? `<img class="post-image" src="${post.imageUrl}">` : ""}
+        
+        <div class="post-actions">
+          <div class="action-item ${hasLiked ? 'liked' : ''}">
+            <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            <span>${likesCount}</span>
+          </div>
+        </div>
+      `;
+      container.appendChild(card);
+    }
+  });
+}
+
+function timeAgo(ts) {
+  if (!ts) return "";
+  const secs = Math.floor((Date.now() - ts.toMillis()) / 1000);
+  if (secs < 60) return "ahora";
+  if (secs < 3600) return Math.floor(secs / 60) + " min";
+  if (secs < 86400) return Math.floor(secs / 3600) + " h";
+  return Math.floor(secs / 86400) + " d";
+}
+function escapeHtml(str) { return str.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+// ── CONTROLADOR DE DESPLEGABLE DE COMENTARIOS ──
+window.toggleCommentsSection = (event, postId) => {
+  event.stopPropagation();
+  const box = document.getElementById(`comments-box-${postId}`);
+  
+  if (box.style.display === "none") {
+    box.style.display = "block";
+    listenToComments(postId); // Activamos la escucha en tiempo real
+  } else {
+    box.style.display = "none";
+  }
+};
+
+// Escucha activa de comentarios de un post específico
+function listenToComments(postId) {
+  const commentsRef = collection(db, "posts", postId, "comments");
+  const q = query(commentsRef, orderBy("createdAt", "asc"));
+  
+  onSnapshot(q, (snapshot) => {
+    const listDiv = document.getElementById(`comments-list-${postId}`);
+    const countSpan = document.getElementById(`comment-count-${postId}`);
+    if (!listDiv) return;
+    
+    // Actualizar el contador del botón principal
+    if (countSpan) countSpan.innerText = snapshot.size === 1 ? "1 Comentario" : `${snapshot.size} Comentarios`;
+    
+    if (snapshot.empty) {
+      listDiv.innerHTML = `<p style="color: #8e8e93; font-size: 13px; text-align: center; padding: 10px;">Sé el primero en comentar...</p>`;
+      return;
+    }
+    
+    let html = "";
+    snapshot.forEach((docSnap) => {
+      const comment = docSnap.data();
+      const commentId = docSnap.id;
+      const likes = comment.likes || [];
+      const hasLikedComment = likes.includes(currentUser.uid);
+      
+      // Renderizado estilo burbuja de chat de cada comentario
+      html += `
+        <div style="margin-bottom: 12px; display: flex; flex-direction: column; background: #ffffff; padding: 10px; border-radius: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+            <span style="font-weight: 600; font-size: 13px; color: #1c1c1e;">@${comment.authorName}</span>
+            <span style="font-size: 11px; color: #8e8e93;">${comment.createdAt ? new Date(comment.createdAt.seconds * 1000).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : ''}</span>
+          </div>
+          <p style="font-size: 14px; color: #3a3a3c; word-break: break-word;">${comment.text}</p>
+          ${comment.imageUrl ? `<img src="${comment.imageUrl}" style="max-width: 100%; max-height: 150px; object-fit: cover; border-radius: 8px; margin-top: 8px; border: 1px solid #f2f2f7;">` : ''}
+          
+          <div style="display: flex; justify-content: flex-end; margin-top: 6px;">
+            <button onclick="toggleCommentLike('${postId}', '${commentId}', ${JSON.stringify(likes)})" style="background: none; border: none; display: flex; align-items: center; gap: 4px; cursor: pointer; color: ${hasLikedComment ? '#ff3b30' : '#8e8e93'}; font-size: 12px; font-weight: 500;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="${hasLikedComment ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              <span>${likes.length}</span>
+            </button>
+          </div>
+        </div>
+      `;
+    });
+    listDiv.innerHTML = html;
+  });
+}
+
+// Previsualizar foto adjunta en el comentario
+window.previewCommentImage = (postId) => {
+  const file = document.getElementById(`comment-file-${postId}`).files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    document.getElementById(`comment-preview-img-${postId}`).src = e.target.result;
+    document.getElementById(`comment-preview-box-${postId}`).style.display = "block";
+  };
+  reader.readAsDataURL(file);
+};
+
+window.clearCommentImage = (postId) => {
+  document.getElementById(`comment-file-${postId}`).value = "";
+  document.getElementById(`comment-preview-box-${postId}`).style.display = "none";
+};
+
+// ENVIAR COMENTARIO NUEVO
+window.sendComment = async (postId) => {
+  const input = document.getElementById(`comment-input-${postId}`);
+  const fileInput = document.getElementById(`comment-file-${postId}`);
+  const text = input.value.trim();
+  
+  if (!text && !fileInput.files[0]) return alert("El comentario no puede estar vacío");
+  
+  let imgBase64 = "";
+  if (fileInput.files[0]) {
+    imgBase64 = document.getElementById(`comment-preview-img-${postId}`).src;
+  }
+  
+  try {
+    const myData = await getUserData(currentUser.uid);
+    const commentsRef = collection(db, "posts", postId, "comments");
+    
+    await addDoc(commentsRef, {
+      text: text,
+      imageUrl: imgBase64,
+      authorId: currentUser.uid,
+      authorName: myData.username,
+      createdAt: new Date(),
+      likes: []
+    });
+    
+    // Limpieza de inputs
+    input.value = "";
+    clearCommentImage(postId);
+  } catch (e) {
+    console.error("Error al publicar comentario:", e);
+  }
+};
+
+// CONMUTAR LIKE EN UN COMENTARIO ESPECÍFICO
+window.toggleCommentLike = async (postId, commentId, currentLikes) => {
+  const commentRef = doc(db, "posts", postId, "comments", commentId);
+  let updatedLikes = [...(currentLikes || [])];
+  
+  if (updatedLikes.includes(currentUser.uid)) {
+    updatedLikes = updatedLikes.filter(id => id !== currentUser.uid);
+  } else {
+    updatedLikes.push(currentUser.uid);
+  }
+  
+  try {
+    await updateDoc(commentRef, { likes: updatedLikes });
+  } catch (e) {
+    console.error("Error en like del comentario:", e);
+  }
+};
+</script>
+</body>
+</html>
