@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chats Secretos - Besties</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #f2f2f7; height: 100vh; display: flex; flex-direction: column; }
+
+.header { background: #ffffff; padding: 16px; text-align: center; font-weight: 700; border-bottom: 1px solid #e5e5ea; position: relative; }
+.back-btn { position: absolute; left: 16px; color: #007aff; text-decoration: none; font-weight: 600; }
+
+/* Caja de Invitaciones de Grupo */
+.group-invites-box { background: #e8f5e9; border-bottom: 1px solid #c8e6c9; padding: 10px 16px; display: none; }
+.invite-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; padding: 6px 0; color: #1c1c1e; }
+.invite-actions { display: flex; gap: 8px; }
+.invite-btn { border: none; padding: 4px 10px; border-radius: 10px; font-weight: 600; font-size: 12px; cursor: pointer; }
+.invite-btn.accept { background: #34c759; color: white; }
+.invite-btn.reject { background: #ff3b30; color: white; }
+
+.chat-container { flex: 1; display: flex; overflow: hidden; }
+
+/* Barra Lateral */
+.friends-list { width: 30%; background: #ffffff; border-right: 1px solid #e5e5ea; overflow-y: auto; display: flex; flex-direction: column; }
+.section-title { font-size: 11px; text-transform: uppercase; color: #8e8e93; padding: 10px 14px 4px; font-weight: 600; letter-spacing: 0.5px; }
+.friend-item { padding: 14px; border-bottom: 1px solid #f2f2f7; cursor: pointer; font-weight: 600; font-size: 14px; color: #1c1c1e; display: flex; justify-content: space-between; align-items: center; }
+.friend-item:hover, .friend-item.active { background: #f2f2f7; color: #007aff; }
+.group-badge { background: #e1f5fe; color: #0288d1; font-size: 10px; padding: 2px 6px; border-radius: 8px; font-weight: 700; }
+
+.create-group-trigger { background: #f2f2f7; color: #007aff; border: none; padding: 12px; font-weight: 600; font-size: 13px; text-align: center; cursor: pointer; border-bottom: 1px solid #e5e5ea; width: 100%; display: block; }
+
+/* Ventana de Chat */
+.chat-window { width: 70%; display: flex; flex-direction: column; background: #f9f9fbb2; }
+.chat-header-title { background: #ffffff; padding: 10px 16px; font-size: 15px; font-weight: 600; border-bottom: 1px solid #e5e5ea; display: flex; align-items: center; justify-content: space-between; min-height: 46px; }
+.header-left { display: flex; align-items: center; gap: 8px; }
+.edit-name-btn { background: none; border: none; color: #8e8e93; cursor: pointer; font-size: 14px; display: none; padding: 2px 6px; }
+.leave-group-btn { background: #ff3b30; color: white; border: none; padding: 6px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; cursor: pointer; display: none; }
+.leave-group-btn:hover { background: #d32f2f; }
+
+.messages-box { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+
+.msg { max-width: 70%; padding: 10px 14px; border-radius: 18px; font-size: 14px; line-height: 1.4; word-break: break-word; position: relative; }
+.msg.me { background: #007aff; color: #ffffff; align-self: flex-end; border-bottom-right-radius: 4px; }
+.msg.them { background: #e5e5ea; color: #1c1c1e; align-self: flex-start; border-bottom-left-radius: 4px; }
+.msg-author { font-size: 11px; font-weight: 700; opacity: 0.8; display: block; margin-bottom: 2px; }
+.msg-time { font-size: 10px; opacity: 0.7; display: block; text-align: right; margin-top: 4px; }
+
+.input-area { padding: 12px; background: #ffffff; border-top: 1px solid #e5e5ea; display: flex; gap: 8px; align-items: center; }
+.chat-input { flex: 1; padding: 10px 16px; border: 1px solid #e5e5ea; border-radius: 20px; outline: none; font-size: 14px; background: #f2f2f7; }
+.send-btn { background: #34c759; color: #ffffff; border: none; padding: 10px 18px; border-radius: 20px; font-weight: 600; cursor: pointer; }
+
+/* Modales Estilo iOS */
+.modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.4); display: none; align-items: center; justify-content: center; z-index: 1000; }
+.modal-box { background: white; border-radius: 16px; width: 90%; max-width: 360px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); }
+.modal-box h3 { margin-bottom: 12px; font-size: 17px; text-align: center; color: #1c1c1e; }
+.modal-box input[type="text"] { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #e5e5ea; background: #f2f2f7; font-size: 14px; outline: none; margin-bottom: 12px; }
+.friends-select-list { max-height: 150px; overflow-y: auto; margin-bottom: 16px; border: 1px solid #f2f2f7; padding: 6px; border-radius: 8px; }
+.select-row { display: flex; align-items: center; gap: 8px; padding: 8px 4px; font-size: 14px; border-bottom: 1px solid #f2f2f7; }
+.modal-actions { display: flex; gap: 10px; }
+.modal-btn { flex: 1; padding: 10px; border: none; border-radius: 10px; font-weight: 600; font-size: 14px; cursor: pointer; }
+.modal-btn.cancel { background: #e5e5ea; color: #1c1c1e; }
+.modal-btn.confirm { background: #007aff; color: white; }
+.modal-btn.danger { background: #ff3b30; color: white; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <a href="feed.html" class="back-btn">‹ Muro</a>
+  <span>Besties Chat (Efímero 72h)</span>
+</div>
+
+<div class="group-invites-box" id="groupInvitesBox"></div>
+
+<div class="chat-container">
+  <div class="friends-list">
+    <button class="create-group-trigger" onclick="openGroupModal()">➕ Crear Nuevo Grupo</button>
+    <div class="section-title">Canales y Besties</div>
+    <div id="friendsList">
+      <p style="padding: 16px; color: #8e8e93; font-size: 13px; text-align: center;">Buscando besties...</p>
+    </div>
+  </div>
+
+  <div class="chat-window">
+    <div class="chat-header-title" id="chatHeaderTitle">
+      <div class="header-left">
+        <span id="activeChatName">Selecciona un Bestie para chatear</span>
+        <button class="edit-name-btn" id="editNameBtn" onclick="openEditNameModal()">✏️</button>
+      </div>
+      <button class="leave-group-btn" id="leaveGroupBtn" onclick="openLeaveGroupModal()">Salir del Grupo</button>
+    </div>
+    
+    <div class="messages-box" id="messagesBox">
+      <p style="color: #8e8e93; text-align: center; margin: auto;">Selecciona un Bestie para chatear</p>
+    </div>
+    
+    <div class="input-area">
+      <label for="imageInput" style="cursor: pointer; padding: 4px 8px; font-size: 20px;">📷</label>
+      <input type="file" id="imageInput" accept="image/*" style="display: none;" onchange="uploadChatImage(this)">
+      
+      <input type="text" id="chatInput" class="chat-input" placeholder="Escribe un mensaje secreto..." disabled>
+      <button id="sendBtn" class="send-btn" onclick="sendMessage()">Enviar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="groupModal">
+  <div class="modal-box">
+    <h3>Crear Grupo Besties</h3>
+    <input type="text" id="groupNameInput" placeholder="Nombre del grupo (ej: El Team 🚀)">
+    <div class="section-title" style="padding-left:0;">Invitar Besties:</div>
+    <div class="friends-select-list" id="friendsSelectList"></div>
+    <div class="modal-actions">
+      <button class="modal-btn cancel" onclick="closeGroupModal()">Cancelar</button>
+      <button class="modal-btn confirm" onclick="submitCreateGroup()">Crear e Invitar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="editNameModal">
+  <div class="modal-box">
+    <h3>Editar Nombre del Grupo</h3>
+    <input type="text" id="newGroupNameInput" placeholder="Nuevo nombre para el grupo">
+    <div class="modal-actions">
+      <button class="modal-btn cancel" onclick="closeEditNameModal()">Cancelar</button>
+      <button class="modal-btn confirm" onclick="submitEditGroupName()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="leaveGroupModal">
+  <div class="modal-box">
+    <h3>¿Salir del grupo?</h3>
+    <p style="font-size: 14px; color: #8e8e93; text-align: center; margin-bottom: 20px;">Ya no podrás ver los mensajes ni enviar contenido a esta sala.</p>
+    <div class="modal-actions">
+      <button class="modal-btn cancel" onclick="closeLeaveGroupModal()">Volver</button>
+      <button class="modal-btn danger" onclick="submitLeaveGroup()">Confirmar Salida</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, where, getDocs, doc, getDoc, setDoc, updateDoc, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCeEoeznAX-vAbb3ypimo3Xopc_W41clzs",
+  authDomain: "besties-gms.firebaseapp.com",
+  projectId: "besties-gms",
+  storageBucket: "besties-gms.firebasestorage.app",
+  messagingSenderId: "757789975050",
+  appId: "1:757789975050:web:59fd31ba8485eb155935f3",
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let currentUser = null;
+let activeChatId = null;
+let isCurrentGroup = false;
+let unsubscribeMessages = null;
+let cachedFriendIds = []; 
+let userCache = {};
+
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    currentUser = user;
+    listenGroupInvitations();
+    loadBestiesAndGroups();
+  } else {
+    window.location.href = "index.html";
+  }
+});
+
+async function getUserNameCached(uid) {
+  if (userCache[uid]) return userCache[uid];
+  const snap = await getDoc(doc(db, "users", uid));
+  if (snap.exists()) {
+    userCache[uid] = snap.data().username || "Anónimo";
+    return userCache[uid];
+  }
+  return "Anónimo";
+}
+
+function listenGroupInvitations() {
+  const q = query(collection(db, "group_invitations"), where("invitedUid", "==", currentUser.uid), where("status", "==", "pending"));
+  onSnapshot(q, (snapshot) => {
+    const box = document.getElementById("groupInvitesBox");
+    box.innerHTML = "";
+    if (snapshot.empty) { box.style.display = "none"; return; }
+    box.style.display = "block";
+
+    snapshot.forEach(docSnap => {
+      const invite = docSnap.data();
+      const inviteId = docSnap.id;
+      const row = document.createElement("div");
+      row.className = "invite-row";
+      row.innerHTML = `
+        <span>📩 Te invitan a unirte al grupo <strong>"${invite.groupName}"</strong></span>
+        <div class="invite-actions">
+          <button class="invite-btn accept" onclick="actionGroupInvite('${inviteId}', '${invite.chatId}', true)">Aceptar</button>
+          <button class="invite-btn reject" onclick="actionGroupInvite('${inviteId}', '${invite.chatId}', false)">Rechazar</button>
+        </div>
+      `;
+      box.appendChild(row);
+    });
+  });
+}
+
+window.actionGroupInvite = async (inviteId, chatId, accept) => {
+  try {
+    if (accept) {
+      await updateDoc(doc(db, "chats", chatId), {
+        members: arrayUnion(currentUser.uid)
+      });
+      await updateDoc(doc(db, "group_invitations", inviteId), { status: "accepted" });
+    } else {
+      await updateDoc(doc(db, "group_invitations", inviteId), { status: "rejected" });
+    }
+  } catch (e) { console.error(e); }
+};
+
+async function loadBestiesAndGroups() {
+  const listDiv = document.getElementById("friendsList");
+  try {
+    const qFriendships = query(collection(db, "friendships"), where("users", "array-contains", currentUser.uid));
+    const snapFriendships = await getDocs(qFriendships);
+    cachedFriendIds = [];
+    
+    snapFriendships.forEach(docSnap => {
+      const data = docSnap.data();
+      if (data.status === "accepted") {
+        const competitorId = data.users.find(uid => uid !== currentUser.uid);
+        if (competitorId) cachedFriendIds.push(competitorId);
+      }
+    });
+
+    const qChats = query(collection(db, "chats"), where("members", "array-contains", currentUser.uid));
+    onSnapshot(qChats, async (snapshot) => {
+      listDiv.innerHTML = "";
+      
+      if (snapshot.empty && cachedFriendIds.length === 0) {
+        listDiv.innerHTML = `<p style="padding:16px; color:#8e8e93; text-align:center; font-size:13px;">No hay salas de conversación aún.</p>`;
+        return;
+      }
+
+      snapshot.forEach(chatDoc => {
+        const chatData = chatDoc.data();
+        if (chatData.isGroup) {
+          const item = document.createElement("div");
+          item.className = "friend-item";
+          item.id = `item-${chatDoc.id}`;
+          if (activeChatId === chatDoc.id) item.className = "friend-item active";
+          item.innerHTML = `<span>👥 ${chatData.name}</span> <span class="group-badge">Grupo</span>`;
+          item.onclick = () => selectChat(chatDoc.id, item, true, chatData.name);
+          listDiv.appendChild(item);
+        }
+      });
+
+      for (let fId of cachedFriendIds) {
+        const userSnap = await getDoc(doc(db, "users", fId));
+        const uData = userSnap.exists() ? userSnap.data() : { username: "Bestie Anónimo" };
+        const personalChatId = currentUser.uid < fId ? `${currentUser.uid}_${fId}` : `${fId}_${currentUser.uid}`;
+        
+        const item = document.createElement("div");
+        item.className = "friend-item";
+        item.id = `item-${personalChatId}`;
+        if (activeChatId === personalChatId) item.className = "friend-item active";
+        item.innerText = `@${uData.username}`;
+        item.onclick = () => selectChat(personalChatId, item, false, `@${uData.username}`);
+        listDiv.appendChild(item);
+      }
+      
+      if (activeChatId && !document.getElementById(`item-${activeChatId}`)) {
+        resetChatWindow();
+      }
+    });
+  } catch (e) { console.error(e); }
+}
+
+function resetChatWindow() {
+  activeChatId = null;
+  isCurrentGroup = false;
+  if (unsubscribeMessages) unsubscribeMessages();
+  document.getElementById("chatInput").disabled = true;
+  document.getElementById("chatInput").value = "";
+  document.getElementById("sendBtn").disabled = true;
+  document.getElementById("activeChatName").innerText = "Selecciona un Bestie para chatear";
+  document.getElementById("editNameBtn").style.display = "none";
+  document.getElementById("leaveGroupBtn").style.display = "none";
+  document.getElementById("messagesBox").innerHTML = `<p style="color: #8e8e93; text-align: center; margin: auto;">Selecciona un Bestie para chatear</p>`;
+}
+
+async function selectChat(chatId, element, isGroup, chatDisplayName) {
+  document.querySelectorAll(".friend-item").forEach(el => el.classList.remove("active"));
+  if (element) element.classList.add("active");
+  
+  activeChatId = chatId;
+  isCurrentGroup = isGroup;
+  
+  document.getElementById("chatInput").disabled = false;
+  document.getElementById("sendBtn").disabled = false;
+  document.getElementById("activeChatName").innerText = chatDisplayName;
+  
+  document.getElementById("editNameBtn").style.display = isGroup ? "inline-block" : "none";
+  document.getElementById("leaveGroupBtn").style.display = isGroup ? "block" : "none";
+  
+  if (!isGroup) {
+    const originalFriendId = chatId.replace(currentUser.uid, "").replace("_", "");
+    await setDoc(doc(db, "chats", activeChatId), { members: [currentUser.uid, originalFriendId] }, { merge: true });
+  }
+  
+  if (unsubscribeMessages) unsubscribeMessages();
+  
+  const limite72Horas = new Date(Date.now() - 72 * 60 * 60 * 1000);
+  const q = query(collection(db, "chats", activeChatId, "messages"), orderBy("createdAt", "asc"));
+  
+  unsubscribeMessages = onSnapshot(q, async (snapshot) => {
+    const box = document.getElementById("messagesBox");
+    box.innerHTML = "";
+    let conteoMensajes = 0;
+    
+    for (const docSnap of snapshot.docs) {
+      const msg = docSnap.data();
+      const fechaMsg = msg.createdAt ? new Date(msg.createdAt.seconds * 1000) : new Date();
+      if (fechaMsg < limite72Horas) continue; 
+      
+      conteoMensajes++;
+      const isMe = msg.senderId === currentUser.uid;
+      const timeStr = fechaMsg.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+      
+      const msgBubble = document.createElement("div");
+      msgBubble.className = `msg ${isMe ? 'me' : 'them'}`;
+      
+      let bodyHTML = "";
+      if (isGroup && !isMe) {
+        if (msg.senderId === "system") {
+          msgBubble.style.alignSelf = "center";
+          msgBubble.style.background = "transparent";
+          msgBubble.style.color = "#8e8e93";
+          msgBubble.style.fontSize = "12px";
+        } else {
+          const senderName = await getUserNameCached(msg.senderId);
+          bodyHTML += `<span class="msg-author" style="color:#ff9500;">@${senderName}</span>`;
+        }
+      }
+      
+      if (msg.imageUrl) {
+        bodyHTML += `<img src="${msg.imageUrl}" style="max-width: 100%; border-radius: 12px; display: block; margin-bottom:4px;">`;
+      } else if (msg.sharedPostId) {
+        bodyHTML += `
+          <div style="background: rgba(0,0,0,0.1); padding: 8px; border-radius: 10px; border-left: 3px solid #34c759; cursor: pointer;" onclick="location.href='feed.html'">
+            <p style="font-size: 10px; font-weight: bold; color: #34c759;">📌 POST COMPARTIDO</p>
+            <p style="font-size:13px; font-style:italic;">"${msg.text}"</p>
+          </div>
+        `;
+      } else {
+        bodyHTML += `<p>${msg.text}</p>`;
+      }
+      
+      msgBubble.innerHTML = msg.senderId === "system" ? `<p>${msg.text}</p>` : `${bodyHTML} <span class="msg-time">${timeStr}</span>`;
+      box.appendChild(msgBubble);
+    }
+    
+    if(conteoMensajes === 0) {
+      box.innerHTML = `<p style="color:#8e8e93; text-align:center; margin:auto; font-size:12px;">Los mensajes e imágenes se destruyen pasadas 72 horas.</p>`;
+    }
+    box.scrollTop = box.scrollHeight;
+    checkSharedPostPending();
+  });
+}
+
+window.sendMessage = async () => {
+  const input = document.getElementById("chatInput");
+  const text = input.value.trim();
+  if (!text || !activeChatId) return;
+  
+  try {
+    await addDoc(collection(db, "chats", activeChatId, "messages"), {
+      text: text,
+      senderId: currentUser.uid,
+      createdAt: new Date()
+    });
+    input.value = "";
+  } catch(e) { console.error("Error enviando mensaje: ", e); }
+};
+
+window.uploadChatImage = async (input) => {
+  const file = input.files[0];
+  if (!file || !activeChatId) return;
+
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    await addDoc(collection(db, "chats", activeChatId, "messages"), {
+      text: "📷 Foto",
+      imageUrl: e.target.result,
+      senderId: currentUser.uid,
+      createdAt: new Date()
+    });
+    input.value = "";
+  };
+  reader.readAsDataURL(file);
+};
+
+async function checkSharedPostPending() {
+  const pendingId = localStorage.getItem("shared_post_id");
+  const pendingText = localStorage.getItem("shared_post_text");
+  
+  if (pendingId && activeChatId) {
+    localStorage.removeItem("shared_post_id");
+    localStorage.removeItem("shared_post_text");
+    
+    await addDoc(collection(db, "chats", activeChatId, "messages"), {
+      text: pendingText,
+      sharedPostId: pendingId,
+      senderId: currentUser.uid,
+      createdAt: new Date()
+    });
+  }
+}
+
+// ── CONTROL DE MODAL INTEGRADO PARA EDITAR NOMBRE (SOLUCIÓN DEL ERROR) ──
+window.openEditNameModal = () => {
+  if (!isCurrentGroup || !activeChatId) return;
+  document.getElementById("newGroupNameInput").value = document.getElementById("activeChatName").innerText;
+  document.getElementById("editNameModal").style.display = "flex";
+};
+
+window.closeEditNameModal = () => {
+  document.getElementById("editNameModal").style.display = "none";
+};
+
+window.submitEditGroupName = async () => {
+  const newName = document.getElementById("newGroupNameInput").value.trim();
+  if (!newName) return;
+
+  try {
+    await updateDoc(doc(db, "chats", activeChatId), { name: newName });
+    document.getElementById("activeChatName").innerText = newName;
+    closeEditNameModal();
+  } catch(e) { alert("Error al renombrar: " + e.message); }
+};
+
+// ── CONTROL DE MODAL INTEGRADO PARA ABANDONAR GRUPO (SOLUCIÓN DEL ERROR) ──
+window.openLeaveGroupModal = () => {
+  if (!isCurrentGroup || !activeChatId) return;
+  document.getElementById("leaveGroupModal").style.display = "flex";
+};
+
+window.closeLeaveGroupModal = () => {
+  document.getElementById("leaveGroupModal").style.display = "none";
+};
+
+window.submitLeaveGroup = async () => {
+  const targetChatId = activeChatId;
+  closeLeaveGroupModal();
+
+  try {
+    await addDoc(collection(db, "chats", targetChatId, "messages"), {
+      text: `👋 Un miembro ha abandonado el grupo.`,
+      senderId: "system",
+      createdAt: new Date()
+    });
+
+    await updateDoc(doc(db, "chats", targetChatId), {
+      members: arrayRemove(currentUser.uid)
+    });
+    
+    resetChatWindow();
+  } catch(e) { alert("Error al salir del grupo: " + e.message); }
+};
+
+// ── CONTROL DEL MODAL DE CREACIÓN DE GRUPO ──
+window.openGroupModal = async () => {
+  const container = document.getElementById("friendsSelectList");
+  container.innerHTML = "";
+  document.getElementById("groupNameInput").value = "";
+  document.getElementById("groupModal").style.display = "flex";
+
+  if (cachedFriendIds.length === 0) {
+    container.innerHTML = `<p style="font-size:12px; color:#8e8e93; text-align:center; padding:10px;">Necesitas Besties aceptados para crear un grupo.</p>`;
+    return;
+  }
+
+  for (let fId of cachedFriendIds) {
+    const name = await getUserNameCached(fId);
+    const row = document.createElement("div");
+    row.className = "select-row";
+    row.innerHTML = `
+      <input type="checkbox" name="invitedFriends" value="${fId}" id="chk-${fId}">
+      <label for="chk-${fId}">@${name}</label>
+    `;
+    container.appendChild(row);
+  }
+};
+
+window.closeGroupModal = () => { document.getElementById("groupModal").style.display = "none"; };
+
+window.submitCreateGroup = async () => {
+  const nameInput = document.getElementById("groupNameInput").value.trim();
+  if (!nameInput) return alert("Por favor, escribe un nombre para el grupo.");
+
+  const checkboxes = document.querySelectorAll('input[name="invitedFriends"]:checked');
+  if (checkboxes.length === 0) return alert("Selecciona al menos a un Bestie para invitar.");
+
+  try {
+    const groupRef = await addDoc(collection(db, "chats"), {
+      name: nameInput,
+      isGroup: true,
+      createdBy: currentUser.uid,
+      members: [currentUser.uid],
+      createdAt: new Date()
+    });
+
+    for (let cb of checkboxes) {
+      await addDoc(collection(db, "group_invitations"), {
+        chatId: groupRef.id,
+        groupName: nameInput,
+        invitedBy: currentUser.uid,
+        invitedUid: cb.value,
+        status: "pending"
+      });
+    }
+
+    alert("¡Grupo creado! Las invitaciones se han enviado a tus Besties.");
+    closeGroupModal();
+  } catch (e) { alert("Error al crear el grupo: " + e.message); }
+};
+</script>
+</body>
+</html>
